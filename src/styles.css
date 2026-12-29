@@ -1,0 +1,40 @@
+@import "tailwindcss";
+@source "../public";
+
+@theme {
+  --color-acc: #1d2bd8;
+  --color-acc-soft: #e8eaff;
+  --color-ink: #14110f;
+  --color-mut: #5d6070;
+  --color-line: #e3e5ee;
+  --color-pan: #f4f5fb;
+  --color-ok: #0f7a4a;
+  --color-bad: #c0262d;
+  --color-warn: #9a5b00;
+  --font-sans: "Inter", system-ui, sans-serif;
+  --font-serif: "Spectral", Georgia, serif;
+}
+
+@layer base {
+  body { @apply bg-white font-sans text-ink antialiased; }
+  h1, h2, h3 { @apply font-serif font-semibold leading-tight; }
+  [hidden] { display: none !important; }
+  :focus-visible { @apply outline-3 outline-offset-2 outline-acc; }
+}
+
+@layer components {
+  .btn { @apply inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-[10px] border border-line bg-white px-4 font-semibold text-ink transition hover:bg-pan disabled:cursor-not-allowed disabled:opacity-50; }
+  .btn-pri { @apply border-acc bg-acc text-white hover:bg-acc/90; }
+  .btn-sm { @apply min-h-9 px-3 text-sm; }
+  .btn-bad { @apply text-bad; }
+  .lbl { @apply mb-1.5 block text-sm font-semibold; }
+  .field { @apply min-h-11 w-full rounded-[10px] border border-line bg-white px-3 py-2.5 text-base outline-none focus:border-acc focus:ring-2 focus:ring-acc/25; }
+  .hint { @apply mt-1.5 text-[13px] text-mut; }
+  .err { @apply text-sm text-bad; }
+  .card { @apply rounded-2xl border border-line bg-white p-4 sm:p-5; }
+  .pill { @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap; }
+  .link { @apply cursor-pointer font-semibold text-acc underline; }
+  .nav-btn { @apply relative flex min-h-11 cursor-pointer items-center gap-2.5 rounded-[10px] px-3 font-medium text-mut; }
+  .nav-btn[aria-current="page"] { @apply bg-white font-semibold text-ink shadow-sm max-md:bg-acc-soft max-md:text-acc max-md:shadow-none; }
+  .count { @apply ms-auto rounded-full bg-acc-soft px-2 text-xs text-acc max-md:absolute max-md:top-1 max-md:left-[calc(50%+6px)] max-md:ms-0 max-md:bg-acc max-md:text-white; }
+}

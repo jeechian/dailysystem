@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Daily system — sign in</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Spectral:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+<div class="grid min-h-dvh md:grid-cols-[1.1fr_1fr]">
+
+  <!-- Brand panel -->
+  <section class="flex flex-col justify-center gap-4 bg-acc px-4 py-6 text-white md:gap-7 md:px-16 md:py-12">
+    <div class="flex items-center gap-2.5 text-lg font-bold"><span class="size-7 rounded-lg bg-white [clip-path:polygon(0_45%,100%_0,55%_100%,45%_55%)]"></span>Daily system</div>
+    <h1 class="text-[26px] md:text-5xl">Schedule your images.<br>Let the bot post them.</h1>
+    <p class="max-w-[44ch] text-[15px] opacity-90 md:text-[17px]">Upload an image with its copyright line, choose a time, and your bot shares it to your channels. Everything clears itself three days after it's sent.</p>
+  </section>
+
+  <!-- Sign in / create account -->
+  <section class="mx-auto flex w-full max-w-[520px] flex-col justify-center px-4 py-8 md:px-16">
+    <div id="authForm">
+      <h2 id="authTitle" class="mb-2 text-3xl">Welcome back</h2>
+      <p id="authSub" class="mb-6 text-mut">Sign in with your email and password. Accounts are created by your administrator.</p>
+      <form id="fAuth" novalidate class="space-y-4">
+        <div><label class="lbl" for="aEmail">Email</label><input class="field" id="aEmail" type="email" autocomplete="email" placeholder="you@company.com" required></div>
+        <div><label class="lbl" for="aPass">Password</label><input class="field" id="aPass" type="password" autocomplete="current-password" placeholder="At least 8 characters" required></div>
+        <p id="forgotWrap" class="-mt-2 text-right"><button type="button" class="link text-sm" id="toForgot">Forgot password?</button></p>
+        <p id="aErr" class="err" role="alert"></p>
+        <button id="aGo" class="btn btn-pri w-full">Sign in</button>
+      </form>
+    </div>
+
+    <div id="forgotBox" hidden>
+      <h2 class="mb-2 text-3xl">Reset your password</h2>
+      <p class="mb-6 text-mut">Enter your email and we'll send you a link to choose a new password.</p>
+      <form id="fForgot" novalidate class="space-y-4">
+        <div><label class="lbl" for="fEmail">Email</label><input class="field" id="fEmail" type="email" autocomplete="email" placeholder="you@company.com"></div>
+        <p id="fErr" class="err" role="alert"></p>
+        <p id="fOk" class="rounded-[10px] bg-acc-soft px-3 py-2.5 text-sm" hidden>If that email has an account, a reset link is on its way. Check your inbox (and spam).</p>
+        <button id="fGo" class="btn btn-pri w-full">Send reset link</button>
+      </form>
+      <p class="hint mt-4"><button type="button" class="link" id="backAuth">Back to sign in</button></p>
+    </div>
+  </section>
+</div>
+<script type="module" src="/js/auth.js"></script>
+</body>
+</html>

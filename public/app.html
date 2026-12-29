@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Daily system</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Spectral:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+<div class="min-h-dvh md:grid md:grid-cols-[232px_minmax(0,1fr)]">
+
+  <!-- Sidebar (desktop) / top bar + bottom tabs (mobile) -->
+  <aside class="flex items-center border-b border-line bg-pan px-4 py-3 md:flex-col md:items-stretch md:gap-1 md:border-r md:border-b-0 md:px-3.5 md:py-6">
+    <div class="flex items-center gap-2.5 text-lg font-bold text-acc md:px-2.5 md:pb-5"><span class="size-7 rounded-lg bg-acc [clip-path:polygon(0_45%,100%_0,55%_100%,45%_55%)]"></span>Daily system</div>
+    <nav aria-label="Main" class="fixed inset-x-0 bottom-0 z-30 flex border-t border-line bg-white px-1 pt-1.5 pb-[calc(6px+env(safe-area-inset-bottom))] shadow-[0_-4px_20px_#0000000d] md:static md:flex-col md:gap-1 md:border-0 md:bg-transparent md:p-0 md:shadow-none">
+      <button class="nav-btn max-md:min-h-14 max-md:flex-1 max-md:flex-col max-md:justify-center max-md:gap-0.5 max-md:text-xs" data-nav="schedule">
+        <svg class="size-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Scheduled<span class="count" id="cPend"></span>
+      </button>
+      <button class="nav-btn max-md:min-h-14 max-md:flex-1 max-md:flex-col max-md:justify-center max-md:gap-0.5 max-md:text-xs" data-nav="bots">
+        <svg class="size-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 4v4M9 14h.01M15 14h.01"/></svg>Bots<span class="count" id="cBots"></span>
+      </button>
+      <button class="nav-btn max-md:min-h-14 max-md:flex-1 max-md:flex-col max-md:justify-center max-md:gap-0.5 max-md:text-xs" data-nav="history">
+        <svg class="size-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>History<span class="count" id="cHist"></span>
+      </button>
+      <button class="nav-btn max-md:min-h-14 max-md:flex-1 max-md:flex-col max-md:justify-center max-md:gap-0.5 max-md:text-xs" data-nav="account">
+        <svg class="size-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>Account
+      </button>
+    </nav>
+    <div id="me" class="mt-auto hidden border-t border-line p-3 text-[13px] break-all text-mut md:block"></div>
+  </aside>
+
+  <main class="w-full max-w-[1240px] px-4 pt-6 pb-28 md:px-10 md:pb-16">
+
+    <!-- Scheduled -->
+    <section id="page-schedule" hidden>
+      <div class="mb-5"><h2 class="text-[26px] md:text-3xl">Scheduled posts</h2><p class="mt-1.5 max-w-[60ch] text-mut">Upload an image, add its copyright line, pick a time and a bot. You can view or delete a post until it is sent.</p></div>
+      <div class="grid items-start gap-7 lg:grid-cols-[380px_minmax(0,1fr)]">
+        <form class="card space-y-4" id="fPost" novalidate>
+          <h3 class="text-xl">New post</h3>
+          <div>
+            <span class="lbl">Image</span>
+            <label id="drop" for="pFile" tabindex="0" class="relative grid min-h-[150px] cursor-pointer place-items-center overflow-hidden rounded-[14px] border-2 border-dashed border-line bg-pan p-4 text-center md:min-h-[180px]">
+              <span id="dropText" class="text-sm text-mut"><strong class="block text-base text-ink">Drop an image here</strong>or click to browse · JPG, PNG, WebP, GIF · max 10 MB</span>
+              <img id="dropImg" alt="Selected image" class="absolute inset-0 size-full object-cover" hidden>
+            </label>
+            <input id="pFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif" class="sr-only">
+          </div>
+          <div><label class="lbl" for="pCr">Copyright</label><textarea class="field min-h-[84px] resize-y" id="pCr" maxlength="1000" placeholder="© 2026 Your Name. All rights reserved."></textarea></div>
+          <div><label class="lbl" for="pAt">Send at</label><input class="field" id="pAt" type="datetime-local"></div>
+          <div><label class="lbl" for="pBot">Bot</label><select class="field" id="pBot"></select><p class="hint">Posted to every channel this bot is in.</p></div>
+          <p class="err" id="pErr" role="alert"></p>
+          <button class="btn btn-pri w-full" id="pGo">Schedule post</button>
+        </form>
+        <div class="flex flex-col gap-3" id="pendList"></div>
+      </div>
+    </section>
+
+    <!-- Bots -->
+    <section id="page-bots" hidden>
+      <div class="mb-5 flex flex-wrap items-end justify-between gap-4">
+        <div><h2 class="text-[26px] md:text-3xl">Bots</h2><p class="mt-1.5 max-w-[60ch] text-mut">Give the bot a name and its HTTP API. Each scheduled image is posted to <b class="text-ink">every channel the bot is in</b>.</p></div>
+        <button type="button" class="btn" id="refreshAll" hidden><svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/></svg>Refresh all channels</button>
+      </div>
+      <div class="grid items-start gap-7 lg:grid-cols-[380px_minmax(0,1fr)]">
+        <form class="card space-y-4" id="fBot" novalidate>
+          <h3 class="text-xl" id="bHead">Add a bot</h3>
+          <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div class="rounded-[14px] border-2 border-acc bg-acc-soft p-3.5"><b class="block">Schedule bot</b><span class="text-[13px] text-mut">Posts images at the time you set</span></div>
+            <div class="rounded-[14px] border-2 border-line p-3.5 opacity-55" aria-disabled="true"><b class="block">Toto bot</b><span class="text-[13px] text-mut">Coming in phase 2</span></div>
+          </div>
+          <div><label class="lbl" for="bName">Bot name</label><input class="field" id="bName" maxlength="60" placeholder="e.g. Weekend Photo Bot"></div>
+          <div><label class="lbl" for="bApi">Bot HTTP API / token</label><input class="field" id="bApi" type="text" autocomplete="off" spellcheck="false" maxlength="500" placeholder="Paste the token from @BotFather, e.g. 123456789:AAH…"><p class="hint">Telegram: paste the bot token (or https://api.telegram.org/bot&lt;token&gt;). Own webhook: its full https:// URL.</p></div>
+          <div class="rounded-[10px] bg-acc-soft px-3 py-2.5 text-sm"><b>Channels are found automatically.</b> Add the bot to your Telegram channels as admin. New channels appear within a minute. For channels the bot joined earlier, post any message in the channel, then press Refresh.</div>
+          <p class="err" id="bErr" role="alert"></p>
+          <p class="text-sm font-semibold text-ok" id="bOk" hidden></p>
+          <div class="flex flex-wrap gap-2.5 [&>*]:flex-1">
+            <button type="button" class="btn" id="bTest">Test connection</button>
+            <button type="button" class="btn" id="bCancel" hidden>Cancel</button>
+            <button class="btn btn-pri" id="bSave">Save bot</button>
+          </div>
+        </form>
+        <div class="flex flex-col gap-3" id="botList"></div>
+      </div>
+    </section>
+
+    <!-- History -->
+    <section id="page-history" hidden>
+      <div class="mb-5"><h2 class="text-[26px] md:text-3xl">History</h2><p class="mt-1.5 max-w-[60ch] text-mut">Posts your bots have sent. Each one, with its image and copyright, is deleted three days after sending.</p></div>
+      <div class="flex flex-col gap-3" id="histList"></div>
+      <p class="mt-4 flex gap-2.5 text-sm text-mut"><svg class="size-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg><span><b class="text-ink">Retention rule:</b> history keeps at most 3 days. A cleanup job removes the image file and the database row.</span></p>
+    </section>
+
+    <!-- Account -->
+    <section id="page-account" hidden>
+      <div class="mb-5"><h2 class="text-[26px] md:text-3xl">Account</h2><p class="mt-1.5 max-w-[60ch] text-mut">Your sign-in details.</p></div>
+      <div class="grid items-start gap-7 lg:grid-cols-[380px_minmax(0,1fr)]">
+        <div class="card">
+          <h3 class="mb-4 text-xl">Profile</h3>
+          <p class="text-sm text-mut">Email</p>
+          <p class="font-semibold break-all" id="sEmail"></p>
+          <div class="mb-5"></div>
+          <button class="btn" id="signOut" type="button">Sign out</button>
+        </div>
+        <form class="card space-y-4" id="fPw" novalidate>
+          <h3 class="text-xl">Change password</h3>
+          <div><label class="lbl" for="pw0">Current password</label><input class="field" id="pw0" type="password" autocomplete="current-password"></div>
+          <div><label class="lbl" for="pw1">New password</label><input class="field" id="pw1" type="password" autocomplete="new-password"></div>
+          <div><label class="lbl" for="pw2">Confirm new password</label><input class="field" id="pw2" type="password" autocomplete="new-password"></div>
+          <p class="err" id="pwErr" role="alert"></p>
+          <button class="btn btn-pri w-full" id="pwGo">Update password</button>
+          <p class="hint">Forgot your current password? Sign out and use "Forgot password?" on the sign-in page.</p>
+        </form>
+      </div>
+    </section>
+  </main>
+</div>
+
+<dialog id="dlg" class="m-auto w-[min(560px,calc(100vw-32px))] rounded-2xl p-5 backdrop:bg-black/50 max-sm:mb-0 max-sm:w-full max-sm:max-w-full max-sm:rounded-b-none"></dialog>
+<script type="module" src="/js/app.js"></script>
+</body>
+</html>

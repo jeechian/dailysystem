@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Daily system — new password</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Spectral:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+<div class="grid min-h-dvh md:grid-cols-[1.1fr_1fr]">
+  <section class="flex flex-col justify-center gap-4 bg-acc px-4 py-6 text-white md:gap-7 md:px-16 md:py-12">
+    <div class="flex items-center gap-2.5 text-lg font-bold"><span class="size-7 rounded-lg bg-white [clip-path:polygon(0_45%,100%_0,55%_100%,45%_55%)]"></span>Daily system</div>
+    <h1 class="text-[26px] md:text-5xl">Choose a new password.</h1>
+  </section>
+
+  <section class="mx-auto flex w-full max-w-[520px] flex-col justify-center px-4 py-8 md:px-16">
+    <div id="resetBox">
+      <h2 class="mb-2 text-3xl">New password</h2>
+      <p class="mb-6 text-mut">Enter your new password twice.</p>
+      <form id="fReset" novalidate class="space-y-4">
+        <div><label class="lbl" for="rPass">New password</label><input class="field" id="rPass" type="password" autocomplete="new-password" placeholder="At least 8 characters"></div>
+        <div><label class="lbl" for="rPass2">Confirm new password</label><input class="field" id="rPass2" type="password" autocomplete="new-password"></div>
+        <p id="rErr" class="err" role="alert"></p>
+        <button id="rGo" class="btn btn-pri w-full">Save new password</button>
+      </form>
+    </div>
+    <div id="badLink" hidden>
+      <h2 class="mb-2 text-3xl">This link doesn't work</h2>
+      <p id="badMsg" class="mb-6 text-mut">The reset link is invalid or has expired.</p>
+      <a class="btn btn-pri w-full" href="/">Back to sign in and ask for a new link</a>
+    </div>
+  </section>
+</div>
+<script type="module" src="/js/reset.js"></script>
+</body>
+</html>
