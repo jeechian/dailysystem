@@ -339,8 +339,20 @@ $('fPost').addEventListener('submit', async (e) => {
       const form = new FormData();
       form.append('cacheControl', '3600');
       form.append('', S.file);
-      const res = await fetch(up.upload_url, { method: 'PUT', body: form, headers: { 'x-upsert': 'false' } }).catch(() => null);
-      if (!res || !res.ok) throw new Error('The image upload failed. Check your connection and try again.');
+      let res;
+      try {
+        res = await fetch(up.upload_url, { method: 'PUT', body: form, headers: { 'x-upsert': 'false' } });
+      } catch (netErr) {
+        console.error('[upload] blocked before reaching Supabase:', netErr, up.upload_url.split('?')[0]);
+        throw new Error('The image upload was blocked before it reached storage (supabase.co). Turn off ad-block / privacy extensions for this site, or try another network or browser. Details in the browser console (F12).');
+      }
+      if (!res.ok) {
+        const detail = await res.text().catch(() => '');
+        let msg = detail;
+        try { msg = JSON.parse(detail).message || JSON.parse(detail).error || detail; } catch {}
+        console.error('[upload] storage answered', res.status, detail);
+        throw new Error(`Image upload refused by storage (${res.status}): ${String(msg).slice(0, 160)}`);
+      }
       await api('/api/posts', {
         method: 'POST',
         body: { image_path: up.path, copyright, scheduled_at: when.toISOString(), bot_id: bot },
