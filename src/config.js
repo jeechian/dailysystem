@@ -16,6 +16,8 @@ export const config = {
   allowInsecureBotUrls: process.env.ALLOW_INSECURE_BOT_URLS === 'true',
   // Public address of the site. Password-reset emails link to APP_URL/reset.
   appUrl: (process.env.APP_URL || `http://localhost:${Number(process.env.PORT) || 3000}`).replace(/\/$/, ''),
+  // Secret that the every-minute cron call must send (Vercel / Supabase pg_cron).
+  cronSecret: process.env.CRON_SECRET || '',
   bucket: 'post-images',
   keepMs: 3 * 24 * 60 * 60 * 1000, // history is kept for 3 days after sending
   maxAttempts: 3,

@@ -103,7 +103,16 @@ const COMMUNITY_TYPES = ['group', 'supergroup', 'channel'];
  * added to a group/channel -> saved, removed/kicked -> deleted.
  * Telegram has no "list my chats" call, so this is the only way to know them.
  */
-export async function syncCommunities(bot) {
+const syncing = new Map(); // bot id -> running sync (never ask Telegram twice at once)
+
+export function syncCommunities(bot) {
+  if (!syncing.has(bot.id)) {
+    syncing.set(bot.id, doSync(bot).finally(() => syncing.delete(bot.id)));
+  }
+  return syncing.get(bot.id);
+}
+
+async function doSync(bot) {
   const tg = telegramBase(bot.api_url);
   if (!tg) return;
   const params = new URLSearchParams({
@@ -115,8 +124,13 @@ export async function syncCommunities(bot) {
   try {
     res = await call(`${tg}/getUpdates?${params}`);
   } catch (e) {
+    if (e.status === 409 && /webhook/i.test(e.detail || '')) {
+      throw new Error('This Telegram bot has a webhook set, so Daily system cannot see its channels. Remove the webhook (deleteWebhook) or use a separate bot.');
+    }
     if (e.status === 409) {
-      throw new Error('This Telegram bot has a webhook set, so Daily system cannot see its groups. Remove the webhook (call deleteWebhook) or use a separate bot.');
+      // Another getUpdates call for this bot is running right now (another copy of the app,
+      // or another program using the same token). Skip this round; the next one will catch up.
+      throw new Error('Another program is reading this bot\'s updates at the same time (is the app also running somewhere else with the same bot?). Will retry.');
     }
     throw e;
   }

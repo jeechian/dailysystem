@@ -1,5 +1,4 @@
 import { Router } from 'express';
-import multer from 'multer';
 import { randomUUID } from 'node:crypto';
 import { config } from '../config.js';
 import { admin, anon } from '../supabase.js';
@@ -13,11 +12,6 @@ const bad = (res, error, status = 400) => res.status(status).json({ error });
 const isUuid = (v) => /^[0-9a-f-]{36}$/i.test(String(v));
 const EXT = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif' };
 
-const upload = multer({
-  storage: multer.memoryStorage(),
-  limits: { fileSize: config.maxImageBytes, files: 1 },
-  fileFilter: (req, file, cb) => cb(null, Boolean(EXT[file.mimetype])),
-});
 
 // ---------- account ----------
 r.get('/me', (req, res) => {
@@ -199,30 +193,49 @@ r.get('/posts', async (req, res) => {
   });
 });
 
-r.post('/posts', upload.single('image'), async (req, res) => {
-  if (!req.file) return bad(res, 'Choose a JPG, PNG, WebP or GIF image (max 10 MB).');
+// Step 1: the browser asks for a one-time upload link and sends the image
+// straight to Supabase Storage (so big images never pass through Vercel).
+r.post('/posts/upload-url', async (req, res) => {
+  const type = String(req.body.type || '');
+  const size = Number(req.body.size || 0);
+  if (!EXT[type]) return bad(res, 'Choose a JPG, PNG, WebP or GIF image.');
+  if (!size || size > config.maxImageBytes) return bad(res, 'The image must be 10 MB or smaller.');
+  const path = `${req.user.id}/${randomUUID()}.${EXT[type]}`;
+  const { data, error } = await admin.storage.from(config.bucket).createSignedUploadUrl(path);
+  if (error) throw error;
+  res.json({ path, upload_url: data.signedUrl });
+});
+
+// Step 2: save the post, pointing at the uploaded image.
+r.post('/posts', async (req, res) => {
+  const imagePath = String(req.body.image_path || '');
   const copyright = String(req.body.copyright || '').trim();
   const when = new Date(String(req.body.scheduled_at || ''));
   const botId = String(req.body.bot_id || '');
-  if (!copyright || copyright.length > 1000) return bad(res, 'Add the copyright text (up to 1000 characters).');
-  if (Number.isNaN(when.getTime())) return bad(res, 'Pick a date and time.');
-  if (when.getTime() < Date.now() - 60_000) return bad(res, 'Pick a time in the future.');
-  if (!isUuid(botId)) return bad(res, 'Choose a bot.');
+  const fail = async (msg) => {
+    if (imagePath.startsWith(`${req.user.id}/`)) await admin.storage.from(config.bucket).remove([imagePath]);
+    return bad(res, msg);
+  };
+  const m = imagePath.match(/^([0-9a-f-]{36})\/([0-9a-f-]{36}\.(jpg|png|webp|gif))$/i);
+  if (!m || m[1] !== req.user.id) return bad(res, 'Upload the image first.');
+  if (!copyright || copyright.length > 1000) return fail('Add the copyright text (up to 1000 characters).');
+  if (Number.isNaN(when.getTime())) return fail('Pick a date and time.');
+  if (when.getTime() < Date.now() - 60_000) return fail('Pick a time in the future.');
+  if (!isUuid(botId)) return fail('Choose a bot.');
 
   const { data: bot } = await admin.from('bots').select('id')
     .eq('id', botId).eq('user_id', req.user.id).maybeSingle();
-  if (!bot) return bad(res, 'Choose one of your bots.');
+  if (!bot) return fail('Choose one of your bots.');
 
-  const path = `${req.user.id}/${randomUUID()}.${EXT[req.file.mimetype]}`;
-  const { error: upErr } = await admin.storage.from(config.bucket)
-    .upload(path, req.file.buffer, { contentType: req.file.mimetype, upsert: false });
-  if (upErr) throw upErr;
+  // Make sure the image really arrived in storage.
+  const { data: found } = await admin.storage.from(config.bucket).list(req.user.id, { search: m[2], limit: 1 });
+  if (!found?.some((f) => f.name === m[2])) return bad(res, 'The image upload did not finish. Please try again.');
 
   const { data, error } = await admin.from('posts').insert({
-    user_id: req.user.id, bot_id: bot.id, image_path: path, copyright, scheduled_at: when.toISOString(),
+    user_id: req.user.id, bot_id: bot.id, image_path: imagePath, copyright, scheduled_at: when.toISOString(),
   }).select('id,scheduled_at').single();
   if (error) {
-    await admin.storage.from(config.bucket).remove([path]);
+    await admin.storage.from(config.bucket).remove([imagePath]);
     throw error;
   }
   res.status(201).json({ post: data });

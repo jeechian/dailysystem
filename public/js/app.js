@@ -332,13 +332,20 @@ $('fPost').addEventListener('submit', async (e) => {
   $('pErr').textContent = err;
   if (err) return;
 
-  const form = new FormData();
-  form.append('image', S.file);
-  form.append('copyright', copyright);
-  form.append('scheduled_at', when.toISOString());
-  form.append('bot_id', bot);
   try {
-    await busy($('pGo'), 'Uploading…', () => api('/api/posts', { method: 'POST', form }));
+    await busy($('pGo'), 'Uploading…', async () => {
+      // 1. get a one-time upload link, 2. send the image straight to Supabase Storage, 3. save the post
+      const up = await api('/api/posts/upload-url', { method: 'POST', body: { type: S.file.type, size: S.file.size } });
+      const form = new FormData();
+      form.append('cacheControl', '3600');
+      form.append('', S.file);
+      const res = await fetch(up.upload_url, { method: 'PUT', body: form, headers: { 'x-upsert': 'false' } }).catch(() => null);
+      if (!res || !res.ok) throw new Error('The image upload failed. Check your connection and try again.');
+      await api('/api/posts', {
+        method: 'POST',
+        body: { image_path: up.path, copyright, scheduled_at: when.toISOString(), bot_id: bot },
+      });
+    });
     toast('Scheduled', `Will send ${fmt(when)}.`);
     clearFile();
     $('pCr').value = '';

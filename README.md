@@ -44,6 +44,22 @@ The sessions are kept in httpOnly cookies. The browser never sees a Supabase key
 
 Database diagrams: [`supabase/database.mmd`](supabase/database.mmd) and [`supabase/post-lifecycle.mmd`](supabase/post-lifecycle.mmd) (open them in https://mermaid.live).
 
+## Deploy on Vercel
+
+Vercel has no always-on server, so the every-minute job runs through an endpoint:
+
+1. Vercel → Settings → Environment Variables (Production): the Supabase keys, `COOKIE_SECRET`,
+   `APP_URL=https://<your-domain>`, `SECURE_COOKIES=true`, `ALLOW_INSECURE_BOT_URLS=false`,
+   and **`CRON_SECRET`** (a long random string). Then redeploy.
+2. Supabase → SQL Editor: run `supabase/cron.sql` (put your domain and the same `CRON_SECRET` in it).
+   Supabase `pg_cron` then calls `https://<your-domain>/cron/tick` every minute, which refreshes
+   channels, sends due posts and deletes posts older than 3 days.
+3. Images are uploaded from the browser straight to Supabase Storage (signed upload URL),
+   so Vercel's 4.5 MB request limit does not apply.
+
+Do not also keep `npm run dev` running against the same Supabase project and bot: two copies
+reading the same Telegram bot at once get "409 Conflict" from Telegram.
+
 ## Bot HTTP API
 
 A post is sent to **every channel the bot is in**; you never pick a channel.

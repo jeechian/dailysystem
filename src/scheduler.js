@@ -104,10 +104,19 @@ async function syncAll() {
   }
 }
 
+// One full round of work. Called every minute: by the timer below on a normal
+// server, or by the /cron/tick endpoint on Vercel (Supabase pg_cron calls it).
+export async function runTick() {
+  const started = Date.now();
+  await syncAll().catch((e) => console.warn('[tick] sync failed:', e.message));
+  await sendDue();
+  await cleanup();
+  return { ms: Date.now() - started };
+}
+
+// Normal always-on server (npm run dev / npm start): run the round every minute.
 export function startScheduler() {
-  syncAll().catch(() => {}).then(sendDue);
-  cleanup();
-  setInterval(() => syncAll().catch(() => {}).then(sendDue), config.sendIntervalMs);
-  setInterval(cleanup, 60 * 60 * 1000); // hourly
-  console.log(`[scheduler] checking for due posts every ${config.sendIntervalMs / 1000}s; cleanup hourly`);
+  runTick();
+  setInterval(runTick, config.sendIntervalMs);
+  console.log(`[scheduler] running every ${config.sendIntervalMs / 1000}s (send due posts, refresh channels, 3-day cleanup)`);
 }
