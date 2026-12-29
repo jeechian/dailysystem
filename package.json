@@ -11,9 +11,10 @@
     "build:css": "tailwindcss -i ./src/styles.css -o ./public/css/app.css --minify",
     "watch:css": "tailwindcss -i ./src/styles.css -o ./public/css/app.css --watch",
     "dev": "node --watch --env-file=.env src/server.js",
-    "start": "node --env-file=.env src/server.js",
+    "start": "node --env-file-if-exists=.env src/server.js",
     "prestart": "npm run build:css",
-    "check:db": "node --env-file=.env scripts/check-db.js"
+    "check:db": "node --env-file=.env scripts/check-db.js",
+    "build": "npm run build:css"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.121.0",
