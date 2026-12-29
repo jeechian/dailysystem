@@ -1,4 +1,4 @@
-import { Router } from 'express';
+import express, { Router } from 'express';
 import { randomUUID } from 'node:crypto';
 import { config } from '../config.js';
 import { admin, anon } from '../supabase.js';
@@ -193,17 +193,16 @@ r.get('/posts', async (req, res) => {
   });
 });
 
-// Step 1: the browser asks for a one-time upload link and sends the image
-// straight to Supabase Storage (so big images never pass through Vercel).
-r.post('/posts/upload-url', async (req, res) => {
-  const type = String(req.body.type || '');
-  const size = Number(req.body.size || 0);
-  if (!EXT[type]) return bad(res, 'Choose a JPG, PNG, WebP or GIF image.');
-  if (!size || size > config.maxImageBytes) return bad(res, 'The image must be 10 MB or smaller.');
+// Step 1: the browser sends the (already resized) image to OUR site, which stores it
+// in Supabase Storage. Same address as the page, so no extension or network filter
+// blocks it, and it stays under Vercel's 4.5 MB request limit.
+r.post('/posts/image', express.raw({ type: ['image/jpeg', 'image/png'], limit: '4mb' }), async (req, res) => {
+  const type = String(req.get('Content-Type') || '').split(';')[0];
+  if (!EXT[type] || !Buffer.isBuffer(req.body) || !req.body.length) return bad(res, 'Choose an image.');
   const path = `${req.user.id}/${randomUUID()}.${EXT[type]}`;
-  const { data, error } = await admin.storage.from(config.bucket).createSignedUploadUrl(path);
+  const { error } = await admin.storage.from(config.bucket).upload(path, req.body, { contentType: type, upsert: false });
   if (error) throw error;
-  res.json({ path, upload_url: data.signedUrl });
+  res.json({ path });
 });
 
 // Step 2: save the post, pointing at the uploaded image.

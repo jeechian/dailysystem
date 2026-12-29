@@ -78,6 +78,7 @@ app.use(express.static(publicDir, { index: false, extensions: [] }));
 
 // Errors
 app.use((err, req, res, next) => {
+  if (err.type === 'entity.too.large') return res.status(413).json({ error: 'The image is too large to upload. Please try again.' });
   console.error(err);
   res.status(500).json({ error: 'Something went wrong on the server.' });
 });

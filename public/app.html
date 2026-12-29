@@ -42,10 +42,10 @@
           <div>
             <span class="lbl">Image</span>
             <label id="drop" for="pFile" tabindex="0" class="relative grid min-h-[150px] cursor-pointer place-items-center overflow-hidden rounded-[14px] border-2 border-dashed border-line bg-pan p-4 text-center md:min-h-[180px]">
-              <span id="dropText" class="text-sm text-mut"><strong class="block text-base text-ink">Drop an image here</strong>or click to browse · JPG, PNG, WebP, GIF · max 10 MB</span>
+              <span id="dropText" class="text-sm text-mut"><strong class="block text-base text-ink">Drop an image here</strong>or click to browse · any photo size · large photos are resized automatically</span>
               <img id="dropImg" alt="Selected image" class="absolute inset-0 size-full object-cover" hidden>
             </label>
-            <input id="pFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif" class="sr-only">
+            <input id="pFile" type="file" accept="image/*" class="sr-only">
           </div>
           <div><label class="lbl" for="pCr">Copyright</label><textarea class="field min-h-[84px] resize-y" id="pCr" maxlength="1000" placeholder="© 2026 Your Name. All rights reserved."></textarea></div>
           <div><label class="lbl" for="pAt">Send at</label><input class="field" id="pAt" type="datetime-local"></div>

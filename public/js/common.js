@@ -3,9 +3,12 @@ export const $ = (id) => document.getElementById(id);
 export const esc = (s) =>
   String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
-export async function api(path, { method = 'GET', body, form } = {}) {
+export async function api(path, { method = 'GET', body, form, blob } = {}) {
   const opts = { method, credentials: 'same-origin', headers: { 'X-Requested-With': 'fetch' } };
-  if (form) opts.body = form;
+  if (blob) {
+    opts.headers['Content-Type'] = blob.type;
+    opts.body = blob;
+  } else if (form) opts.body = form;
   else if (body !== undefined) {
     opts.headers['Content-Type'] = 'application/json';
     opts.body = JSON.stringify(body);

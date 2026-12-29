@@ -294,10 +294,47 @@ document.addEventListener('submit', async (e) => {
 
 // ---------- new post ----------
 const drop = $('drop');
+// Make any image fit Telegram + Vercel: long side <= 2560 px (the most Telegram shows),
+// file <= 3.5 MB. Images that already fit are sent untouched.
+const MAX_SIDE = 2560;
+const MAX_BYTES = 3.5 * 1024 * 1024;
+async function prepareImage(file) {
+  let bmp;
+  try {
+    bmp = await createImageBitmap(file);
+  } catch {
+    throw new Error('This browser cannot read that image (e.g. iPhone HEIC). Save or share it as JPG/PNG and try again.');
+  }
+  const { width: w0, height: h0 } = bmp;
+  if (Math.max(w0, h0) / Math.min(w0, h0) > 20) {
+    bmp.close?.();
+    throw new Error('This image is too long and thin for Telegram (width/height ratio over 20). Crop it and try again.');
+  }
+  if (/^image\/(jpeg|png)$/.test(file.type) && file.size <= MAX_BYTES && Math.max(w0, h0) <= MAX_SIDE) {
+    bmp.close?.();
+    return file; // already fits: upload the original
+  }
+  const scale = Math.min(1, MAX_SIDE / Math.max(w0, h0));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.round(w0 * scale));
+  canvas.height = Math.max(1, Math.round(h0 * scale));
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#fff'; // transparent areas become white, like Telegram shows them
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(bmp, 0, 0, canvas.width, canvas.height);
+  bmp.close?.();
+  let out = null;
+  for (const q of [0.92, 0.85, 0.75, 0.65, 0.5]) {
+    out = await new Promise((r) => canvas.toBlob(r, 'image/jpeg', q));
+    if (out && out.size <= MAX_BYTES) break;
+  }
+  if (!out) throw new Error('Could not prepare the image. Try another image.');
+  return out;
+}
+
 function pickFile(f) {
   if (!f) return;
-  if (!/^image\/(jpeg|png|webp|gif)$/.test(f.type)) return toast('Not supported', 'Choose a JPG, PNG, WebP or GIF image.', 'bad');
-  if (f.size > 10 * 1024 * 1024) return toast('Too large', 'The image must be 10 MB or smaller.', 'bad');
+  if (!f.type.startsWith('image/') && !/\.(heic|heif)$/i.test(f.name)) return toast('Not an image', 'Choose a photo or image file.', 'bad');
   S.file = f;
   if ($('dropImg').src) URL.revokeObjectURL($('dropImg').src);
   $('dropImg').src = URL.createObjectURL(f);
@@ -334,25 +371,9 @@ $('fPost').addEventListener('submit', async (e) => {
 
   try {
     await busy($('pGo'), 'Uploading…', async () => {
-      // 1. get a one-time upload link, 2. send the image straight to Supabase Storage, 3. save the post
-      const up = await api('/api/posts/upload-url', { method: 'POST', body: { type: S.file.type, size: S.file.size } });
-      const form = new FormData();
-      form.append('cacheControl', '3600');
-      form.append('', S.file);
-      let res;
-      try {
-        res = await fetch(up.upload_url, { method: 'PUT', body: form, headers: { 'x-upsert': 'false' } });
-      } catch (netErr) {
-        console.error('[upload] blocked before reaching Supabase:', netErr, up.upload_url.split('?')[0]);
-        throw new Error('The image upload was blocked before it reached storage (supabase.co). Turn off ad-block / privacy extensions for this site, or try another network or browser. Details in the browser console (F12).');
-      }
-      if (!res.ok) {
-        const detail = await res.text().catch(() => '');
-        let msg = detail;
-        try { msg = JSON.parse(detail).message || JSON.parse(detail).error || detail; } catch {}
-        console.error('[upload] storage answered', res.status, detail);
-        throw new Error(`Image upload refused by storage (${res.status}): ${String(msg).slice(0, 160)}`);
-      }
+      // 1. resize if needed, 2. upload to our own site, 3. save the post
+      const image = await prepareImage(S.file);
+      const up = await api('/api/posts/image', { method: 'POST', blob: image });
       await api('/api/posts', {
         method: 'POST',
         body: { image_path: up.path, copyright, scheduled_at: when.toISOString(), bot_id: bot },
