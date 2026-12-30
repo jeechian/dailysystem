@@ -35,7 +35,7 @@
 
     <!-- Scheduled -->
     <section id="page-schedule" hidden>
-      <div class="mb-5"><h2 class="text-[26px] md:text-3xl">Scheduled posts</h2><p class="mt-1.5 max-w-[60ch] text-mut">Upload an image, add its copyright line, pick a time and a bot. You can view or delete a post until it is sent.</p></div>
+      <div class="mb-5 flex flex-wrap items-end justify-between gap-4"><div><h2 class="text-[26px] md:text-3xl">Scheduled posts</h2><p class="mt-1.5 max-w-[60ch] text-mut">Upload an image, add its copyright line, pick a time and a bot. You can view or delete a post until it is sent.</p></div><button type="button" class="btn" data-reload><svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/></svg>Refresh</button></div>
       <div class="grid items-start gap-7 lg:grid-cols-[380px_minmax(0,1fr)]">
         <form class="card space-y-4" id="fPost" novalidate>
           <h3 class="text-xl">New post</h3>
@@ -87,9 +87,9 @@
 
     <!-- History -->
     <section id="page-history" hidden>
-      <div class="mb-5"><h2 class="text-[26px] md:text-3xl">History</h2><p class="mt-1.5 max-w-[60ch] text-mut">Posts your bots have sent. Each one, with its image and copyright, is deleted three days after sending.</p></div>
+      <div class="mb-5 flex flex-wrap items-end justify-between gap-4"><div><h2 class="text-[26px] md:text-3xl">History</h2><p class="mt-1.5 max-w-[60ch] text-mut">Posts your bots have sent. The image is deleted once a post is sent. The text stays here for three days.</p></div><button type="button" class="btn" data-reload><svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/></svg>Refresh</button></div>
       <div class="flex flex-col gap-3" id="histList"></div>
-      <p class="mt-4 flex gap-2.5 text-sm text-mut"><svg class="size-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg><span><b class="text-ink">Retention rule:</b> history keeps at most 3 days. A cleanup job removes the image file and the database row.</span></p>
+      <p class="mt-4 flex gap-2.5 text-sm text-mut"><svg class="size-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg><span><b class="text-ink">Retention rule:</b> images are removed right after sending, and the text after 3 days.</span></p>
     </section>
 
     <!-- Account -->

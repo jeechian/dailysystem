@@ -65,7 +65,24 @@ async function sendOne(post) {
   }
 }
 
-// Delete history (row + image file) 3 days after sending.
+// Sent, or given up: the image is not needed any more. The text stays in History.
+// An empty image_path means the image is gone. If this fails, the next round tries again.
+async function dropImages() {
+  try {
+    const { data: done, error } = await admin.from('posts').select('id,image_path')
+      .in('status', ['sent', 'failed']).neq('image_path', '').limit(100);
+    if (error) throw error;
+    if (!done.length) return;
+    const { error: sErr } = await admin.storage.from(config.bucket).remove(done.map((p) => p.image_path));
+    if (sErr) throw sErr;
+    const { error: uErr } = await admin.from('posts').update({ image_path: '' }).in('id', done.map((p) => p.id));
+    if (uErr) throw uErr;
+  } catch (e) {
+    console.error('[cleanup] images failed:', e.message || e);
+  }
+}
+
+// Delete history (the row, and the image if it is still there) 3 days after sending.
 async function cleanup() {
   if (cleaning) return;
   cleaning = true;
@@ -77,8 +94,11 @@ async function cleanup() {
     ]);
     const old = [...(sent.data || []), ...(failed.data || [])];
     if (!old.length) return;
-    const { error: sErr } = await admin.storage.from(config.bucket).remove(old.map((p) => p.image_path));
-    if (sErr) throw sErr;
+    const files = old.map((p) => p.image_path).filter(Boolean);
+    if (files.length) {
+      const { error: sErr } = await admin.storage.from(config.bucket).remove(files);
+      if (sErr) throw sErr;
+    }
     const { error } = await admin.from('posts').delete().in('id', old.map((p) => p.id));
     if (error) throw error;
     console.log(`[cleanup] deleted ${old.length} post(s) older than 3 days`);
@@ -110,6 +130,7 @@ export async function runTick() {
   const started = Date.now();
   await syncAll().catch((e) => console.warn('[tick] sync failed:', e.message));
   await sendDue();
+  await dropImages();
   await cleanup();
   return { ms: Date.now() - started };
 }

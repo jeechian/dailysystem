@@ -39,14 +39,13 @@ function confirmDialog(title, text, okLabel) {
 
 // ---------- rendering ----------
 const card = (p, right, extra) => `
-  <div class="grid grid-cols-[72px_minmax(0,1fr)] items-center gap-4 rounded-[14px] border border-line p-3 sm:grid-cols-[96px_minmax(0,1fr)_auto]">
-    ${p.image_url ? `<img src="${esc(p.image_url)}" alt="" class="h-14 w-[72px] rounded-[10px] object-cover sm:h-[72px] sm:w-24">` : '<div class="h-14 w-[72px] rounded-[10px] bg-pan sm:h-[72px] sm:w-24"></div>'}
-    <div>
+  <div class="grid items-center gap-4 rounded-[14px] border border-line p-3.5 sm:grid-cols-[minmax(0,1fr)_auto]">
+    <div class="min-w-0">
       <div class="truncate font-semibold">${esc(p.copyright)}</div>
       <div class="mt-0.5 flex flex-wrap gap-x-3.5 gap-y-1 text-sm text-mut"><span>${extra.when}</span><span>${esc(p.bot?.name || 'Removed bot')} → ${extra.where}</span></div>
       ${extra.below}
     </div>
-    <div class="col-span-full flex gap-1.5 sm:col-span-1 max-sm:[&>*]:flex-1">${right}</div>
+    <div class="flex gap-1.5 max-sm:[&>*]:flex-1">${right}</div>
   </div>`;
 
 function whereText(bot) {
@@ -67,7 +66,7 @@ function renderPending() {
           where: esc(whereText(p.bot)),
           below: `<div class="mt-1.5 flex flex-wrap gap-2">${p.status === 'sending'
             ? '<span class="pill bg-acc-soft text-acc">Sending now…</span>'
-            : `<span class="pill bg-acc-soft text-acc">Sends in ${dur(new Date(p.scheduled_at) - Date.now())}</span>`}
+            : `<span class="pill bg-acc-soft text-acc">${new Date(p.scheduled_at) > Date.now() ? `Sends in ${dur(new Date(p.scheduled_at) - Date.now())}` : 'Time reached · press Refresh'}</span>`}
             ${p.attempts && p.error ? `<span class="pill bg-warn/15 text-warn" title="${esc(p.error)}">Retrying (${p.attempts}/3)</span>` : ''}</div>`,
         })).join('')
     : '<div class="rounded-[14px] border border-dashed border-line p-7 text-center text-mut">No scheduled posts. Add one with the form.</div>';
@@ -177,6 +176,36 @@ async function loadHistory() {
 }
 const safe = (fn) => fn().catch((e) => toast('Could not load', e.message, 'bad'));
 
+// ---------- refresh (only when asked: nothing is downloaded while a page is just open) ----------
+document.querySelectorAll('[data-reload]').forEach((b) => (b.onclick = async () => {
+  try {
+    await busy(b, 'Refreshing…', () => Promise.all([loadPending(), loadHistory(), loadBots()]));
+  } catch (e) {
+    toast('Could not refresh', e.message, 'bad');
+  }
+}));
+
+// The image is downloaded only when View is pressed. The link is kept, so pressing View
+// again shows the browser's own copy. (Links work for an hour.)
+const imageLinks = new Map();
+async function showPostImage(id, box) {
+  try {
+    let link = imageLinks.get(id);
+    if (!link || Date.now() - link.at > 50 * 60_000) {
+      link = { url: (await api(`/api/posts/${encodeURIComponent(id)}/image`)).image_url, at: Date.now() };
+      imageLinks.set(id, link);
+    }
+    const img = new Image();
+    img.alt = 'Image of this post';
+    img.className = 'w-full';
+    img.onload = () => box.replaceChildren(img);
+    img.onerror = () => { imageLinks.delete(id); box.textContent = 'The image could not be loaded.'; };
+    img.src = link.url;
+  } catch (e) {
+    box.textContent = e.message;
+  }
+}
+
 // ---------- view / delete posts ----------
 document.addEventListener('click', async (e) => {
   const t = e.target.closest('button');
@@ -227,7 +256,7 @@ document.addEventListener('click', async (e) => {
     const p = [...S.pending, ...S.history].find((x) => x.id === view);
     if (!p) return;
     const sent = p.status === 'sent' || p.status === 'failed';
-    openDialog(`${p.image_url ? `<img src="${esc(p.image_url)}" alt="" class="mb-3.5 w-full rounded-xl">` : ''}
+    openDialog(`${sent ? '' : '<div id="viewImg" class="mb-3.5 grid min-h-40 place-items-center overflow-hidden rounded-xl bg-pan text-sm text-mut">Loading image…</div>'}
       <h3 class="mb-2 text-xl">${sent ? (p.status === 'failed' ? 'Not delivered' : 'Sent post') : 'Scheduled post'}</h3>
       <p class="whitespace-pre-wrap">${esc(p.copyright)}</p>
       <p class="hint">${sent ? 'Sent' : 'Sends'} ${esc(fmt(p.sent_at || p.scheduled_at))} via ${esc(p.bot?.name || '—')} to ${esc(sent && p.bot?.telegram ? `${p.delivered_to} channel${p.delivered_to === 1 ? '' : 's'}` : whereText(p.bot))}</p>
@@ -236,6 +265,8 @@ document.addEventListener('click', async (e) => {
       <div class="mt-5 flex justify-end gap-2.5 max-sm:[&>*]:flex-1"><button class="btn" data-close>Close</button>
       ${p.status === 'pending' ? `<button class="btn btn-bad" data-del="${esc(p.id)}">Delete</button>` : ''}</div>`);
   }
+
+  if (view && $('viewImg')) showPostImage(view, $('viewImg'));
 
   if (del) {
     if (dlg.open) dlg.close();
@@ -479,8 +510,5 @@ safe(loadBots);
 safe(loadPending);
 if (S.page !== 'history') safe(loadHistory);
 
-// Keep countdowns and statuses fresh (posts move to History when sent).
-setInterval(() => {
-  safe(loadPending);
-  safe(loadHistory);
-}, 60_000);
+// Keep the countdowns right. This only redraws the page, it downloads nothing.
+setInterval(renderPending, 60_000);

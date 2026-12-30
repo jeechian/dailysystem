@@ -1,6 +1,6 @@
 # Daily system
 
-Upload an image with its copyright text, pick a time, and a **schedule bot** posts it to your channels (Telegram channels or your own webhook). Posts are deleted from the database and storage **3 days after sending**.
+Upload an image with its copyright text, pick a time, and a **schedule bot** posts it to your channels (Telegram channels or your own webhook). The image is deleted right after sending, and the text **3 days after sending**.
 
 Stack: Node.js (Express 5) · Tailwind CSS v4 · vanilla JS · Supabase (Auth, Postgres, Storage).
 
@@ -38,7 +38,7 @@ For production: set `APP_URL=https://your-domain.com`, `SECURE_COOKIES=true`, `A
 | Add / edit / remove / test bots | `/api/bots` |
 | Upload & schedule, view, delete before sending | `/api/posts` (images go to the private `post-images` bucket) |
 | Send at the scheduled time | `src/scheduler.js`, checks every minute, 3 tries, then `failed` |
-| Delete 3 days after sending | `src/scheduler.js` cleanup, every hour (row + image file) |
+| Delete the image after sending, the text 3 days later | `src/scheduler.js` `dropImages` and `cleanup`, every minute |
 
 The sessions are kept in httpOnly cookies. The browser never sees a Supabase key.
 
