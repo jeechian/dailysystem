@@ -241,9 +241,18 @@ r.get('/posts/:id/image', async (req, res) => {
     .eq('id', req.params.id).eq('user_id', req.user.id).in('status', ['pending', 'sending']).maybeSingle();
   if (error) throw error;
   if (!data) return bad(res, 'This post was already sent, so its image is gone.', 404);
-  const { data: signed } = await admin.storage.from(config.bucket).createSignedUrl(data.image_path, 3600);
-  if (!signed?.signedUrl) return bad(res, 'The image could not be loaded.', 404);
-  res.json({ image_url: signed.signedUrl });
+  const bucket = admin.storage.from(config.bucket);
+  const { data: file, error: fErr } = await bucket.download(data.image_path);
+  if (fErr) return bad(res, 'The image could not be loaded.', 404);
+  // Vercel cannot answer with more than 4.5 MB: send the browser to the file itself.
+  if (file.size > 4.3 * 1024 * 1024) {
+    const { data: signed } = await bucket.createSignedUrl(data.image_path, 3600);
+    return signed?.signedUrl ? res.redirect(signed.signedUrl) : bad(res, 'The image could not be loaded.', 404);
+  }
+  // The image of a post never changes, so the browser keeps it and View shows that copy first.
+  // private = only this person's browser. Signing out clears it (see /auth/logout).
+  res.set('Cache-Control', 'private, max-age=2592000, immutable');
+  res.type(data.image_path.split('.').pop()).send(Buffer.from(await file.arrayBuffer()));
 });
 
 // Only posts that have not been sent can be deleted by the user.

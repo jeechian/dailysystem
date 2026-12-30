@@ -185,25 +185,15 @@ document.querySelectorAll('[data-reload]').forEach((b) => (b.onclick = async () 
   }
 }));
 
-// The image is downloaded only when View is pressed. The link is kept, so pressing View
-// again shows the browser's own copy. (Links work for an hour.)
-const imageLinks = new Map();
-async function showPostImage(id, box) {
-  try {
-    let link = imageLinks.get(id);
-    if (!link || Date.now() - link.at > 50 * 60_000) {
-      link = { url: (await api(`/api/posts/${encodeURIComponent(id)}/image`)).image_url, at: Date.now() };
-      imageLinks.set(id, link);
-    }
-    const img = new Image();
-    img.alt = 'Image of this post';
-    img.className = 'w-full';
-    img.onload = () => box.replaceChildren(img);
-    img.onerror = () => { imageLinks.delete(id); box.textContent = 'The image could not be loaded.'; };
-    img.src = link.url;
-  } catch (e) {
-    box.textContent = e.message;
-  }
+// The image is downloaded the first time View is pressed. The browser keeps it (even after
+// closing the page), so the next View shows that copy without downloading it again.
+function showPostImage(id, box) {
+  const img = new Image();
+  img.alt = 'Image of this post';
+  img.className = 'w-full';
+  img.onload = () => box.replaceChildren(img);
+  img.onerror = () => { box.textContent = 'The image could not be loaded. If the post was just sent, press Refresh.'; };
+  img.src = `/api/posts/${encodeURIComponent(id)}/image`;
 }
 
 // ---------- view / delete posts ----------

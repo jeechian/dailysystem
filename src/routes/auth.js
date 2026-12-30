@@ -61,6 +61,7 @@ r.post('/reset', async (req, res) => {
 
 r.post('/logout', (req, res) => {
   clearSession(res);
+  res.set('Clear-Site-Data', '"cache"'); // also forget the post images kept by the browser
   res.json({ ok: true });
 });
 
